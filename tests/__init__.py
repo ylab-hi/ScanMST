@@ -3,7 +3,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from scanmst import Node
+from scanmst.base import Blat
+from scanmst.graph import Node
 
 __all__ = [
     "assign_value_for_instance",
@@ -14,10 +15,17 @@ __all__ = [
 
 
 def assign_value_for_instance(node: Node, **kwargs: Mapping[str, object]):
-    """Assign value to node."""
+    """Override already-initialised attributes on a constructed Node.
+
+    Nodes are built through ``Node(...)`` and only tweaked here; the keys must
+    exist in ``__slots__`` or the assignment is silently dropped, so anything
+    unknown is rejected loudly instead.
+    """
     for key, value in kwargs.items():
-        if key in node.__slots__:
-            setattr(node, key, value)
+        if key not in node.__slots__:
+            msg = f"Node has no slot {key!r}; it cannot be set on a Node instance"
+            raise AttributeError(msg)
+        setattr(node, key, value)
 
 
 class FakeLogger:
@@ -52,8 +60,13 @@ class FakeLogger:
         """Fake complete."""
 
 
-class FakeBlat:
-    """Fake Blat class."""
+class FakeBlat(Blat):
+    """Fake Blat class.
+
+    Subclasses Blat without calling its __init__: ReadsConnector gates the
+    realignment path on `isinstance(self.aligner, Blat)`, and the real
+    constructor needs the gfServer executable, which is downloaded on demand.
+    """
 
     def __init__(
         self,
@@ -68,15 +81,18 @@ class FakeBlat:
         self.query_insertion_return = query_insertion_return
         self.psl2sam_return = psl2sam_return
 
-    def query(self, _: str) -> str:
+    # These deliberately diverge from Blat's signatures -- the real
+    # _query_insertion and psl2sam are staticmethods -- because the double just
+    # hands back canned values.
+    def query(self, *_, **__) -> str:  # type: ignore[override]
         """Query."""
         return self.query_return
 
-    def _query_insertion(self, _: str) -> str:
+    def _query_insertion(self, *_, **__) -> str:  # type: ignore[override]
         """Query insertion."""
         return self.query_insertion_return
 
-    def psl2sam(self, *_) -> tuple[Any, ...]:
+    def psl2sam(self, *_, **__) -> tuple[Any, ...]:  # type: ignore[override]
         """PSL2SAM."""
         return self.psl2sam_return
 
@@ -88,3 +104,5 @@ class FakeHsp:
     query_start: int
     query_end: int
     query_seq: str
+    # (start, end) of the hit on the reference; only [1] is read.
+    hit_range: tuple[int, int] = (1, 2)

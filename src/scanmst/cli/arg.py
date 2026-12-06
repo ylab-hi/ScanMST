@@ -38,7 +38,12 @@ class DefaultOptions:
     max_allowed_nm: int = 100
     max_allowed_micro_insertion: int = 50
     min_required_insertion_length: int = 100
+    # argparse dest aliases, so cli.cli() works with a DefaultOptions as well
+    # as with a parsed Namespace.
+    max_allowed_ins: int = max_allowed_micro_insertion
+    min_required_ins: int = min_required_insertion_length
     ident_cutoff: float = 0.90
+    min_blat_aligned_len: int = 30
     prune_threshold: int = 10  # for merging conditions
     soft_len: int = 5
     mismatch: int = 3
@@ -51,6 +56,8 @@ class DefaultOptions:
     # junctions within one annotated exon filter
     exon_filter: bool = True
     rt_switching_filter_len: int = 10
+    # BED file of regions whose junctions are discarded (None: no blacklist)
+    blacklist: str | None = None
     ignore_circle: bool = False
     rescue_sr: bool = False
     refine: bool = False
@@ -214,6 +221,14 @@ def parse_args() -> argparse.ArgumentParser:
         default=DefaultOptions.ident_cutoff,
     )
     parser.add_argument(
+        "--min-blat-aligned-len",
+        action="store",
+        dest="min_blat_aligned_len",
+        type=int,
+        help="Minimum aligned length (bp) of a BLAT hit; shorter hits are treated as unaligned (default: %(default)s)",
+        default=DefaultOptions.min_blat_aligned_len,
+    )
+    parser.add_argument(
         "--blat-2bit",
         action="store",
         dest="blat_two_bit",
@@ -274,6 +289,15 @@ def parse_args() -> argparse.ArgumentParser:
         type=int,
         default=DefaultOptions.rt_switching_filter_len,
         help="Set the length threshold for RT switching filter. (default length: %(default)s)",
+    )
+    parser.add_argument(
+        "--blacklist",
+        action="store",
+        dest="blacklist",
+        metavar="BED",
+        default=DefaultOptions.blacklist,
+        help="BED file (optionally gzipped) of regions to exclude, e.g. hg38-blacklist.v2.bed; "
+        "junctions with a breakpoint inside any region are discarded. (default: no blacklist)",
     )
     parser.add_argument(
         "--ncan",

@@ -3,10 +3,11 @@
 Learn how to perform multi-segment transcript identificaiton with ScanMST.
 
 !!! info "Learning Objectives"
+
     By the end of this tutorial, you will be able to:
 
-    - Necesary files preparation
-    - Run ScanMST generation
+    - Prepare the necessary reference files
+    - Run ScanMST on your own data
 
     **Prerequisites**:
 
@@ -15,6 +16,10 @@ Learn how to perform multi-segment transcript identificaiton with ScanMST.
     - Basic command-line experience
 
     **Time**: Approximately 30 minutes to several hours, depending on the size of the BAM file
+
+!!! tip "New to ScanMST?"
+
+    Try the [Quick Start](../getting-started/quick-start.md) first — it runs a complete analysis on bundled example data in about a minute, with no genome download, and walks through how to read each output file.
 
 ## Necessary files preparation
 
@@ -42,8 +47,7 @@ scanmst --thread 1 --input sample.bam --output sample --ref hg38.fa --gtf gencod
 1. **GTF**: Store transcript segments (detailed exons) and segment links.
 2. **VCF**: Aggregated segment links by positions
 3. **FASTA**: Consensus transcript sequences
-4. **JSON**:  Transcript segment graph
-
+4. **JSON**: Transcript segment graph
 
 ## Summary
 
@@ -53,4 +57,4 @@ You've learned how to:
 - ✅ Run ScanMST to identify MSTs.
 
 !!! success "Identified MSTs Data Ready!"
-    The MSTs identified are now ready for high-quality downstream analysis!
+The MSTs identified are now ready for high-quality downstream analysis!
