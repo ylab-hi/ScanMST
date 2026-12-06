@@ -32,7 +32,7 @@ dependencies = [
     # alignparse excludes pysam 0.22.1.
     "pysam>=0.23,<0.25",
     "HTSeq>=2.1.2,<3",
-    "pyfaidx>=0.8.1,<0.9",
+    "pyfaidx>=0.8.1,<0.10",
     "psutil>=7.0.0,<8",
     "loguru>=0.7.0,<0.8",
     "rich>=14.0.0,<15",

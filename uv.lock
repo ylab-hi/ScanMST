@@ -2027,14 +2027,14 @@ wheels = [
 
 [[package]]
 name = "pyfaidx"
-version = "0.8.2"
+version = "0.9.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "packaging" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/86/f5/ed82dcf3fee42a117a1b3953fc4d8ffb7e7a49dee02ba91d8877c8c80dc5/pyfaidx-0.8.2.tar.gz", hash = "sha256:824e48f527113f84b2744c0e2cbd6f3f7e2c14573fd6c7ea85162a2f8e1d0176", size = 103319, upload-time = "2025-08-15T03:29:15.649Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/92/78/c9b4aecbe5204ff06d0d820bbfc8de57cb9ee10239c047082a6339b6c900/pyfaidx-0.9.4.tar.gz", hash = "sha256:572adc90ebaf37bb6b68dc7531cbe89994b0613588bac90692933a46d4aff0bd", size = 91772, upload-time = "2026-12-01T15:44:40.405Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/27/02/0862c9eccb84cb88dbabe6e4de159e8dc53c9a9d900b6929d7b24fe24931/pyfaidx-0.8.2-py3-none-any.whl", hash = "sha256:fde91808b5e999e91b45bcaef7614c5d6aff4f64fb32565696c56cb1c08ee9ff", size = 28085, upload-time = "2025-08-15T03:29:14.184Z" },
+    { url = "https://files.pythonhosted.org/packages/89/30/77635625ad16c1461a80fcbfb7b2ad7653ddd71769157121c1ccdaf1f135/pyfaidx-0.9.4-py3-none-any.whl", hash = "sha256:157c72e6cd857a473b683aa051d3dcd0a30305454f4c5a71a537c11a96ae5f16", size = 34051, upload-time = "2026-12-01T15:44:39.208Z" },
 ]
 
 [[package]]
@@ -2457,7 +2457,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=2,<3" },
     { name = "psutil", specifier = ">=7.0.0,<8" },
     { name = "pyabpoa", specifier = ">=1.5.3,<2" },
-    { name = "pyfaidx", specifier = ">=0.8.1,<0.9" },
+    { name = "pyfaidx", specifier = ">=0.8.1,<0.10" },
     { name = "pysam", specifier = ">=0.23,<0.25" },
     { name = "pyvis", marker = "extra == 'vis'", specifier = ">=0.3.2,<0.4" },
     { name = "pyyaml", specifier = ">=6,<7" },
