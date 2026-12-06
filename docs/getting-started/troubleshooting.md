@@ -8,36 +8,38 @@ Common issues and solutions for ScanMST users.
 
 ??? question "ModuleNotFoundError or ImportError after installation"
 
-   **Symptom**: `ModuleNotFoundError: No module named 'scanmst'`
+**Symptom**: `ModuleNotFoundError: No module named 'scanmst'`
 
-   **Cause**: Wrong Python environment or installation failed
+**Cause**: Wrong Python environment or installation failed
 
-   **Solution**:
-   ```bash
-   # Check Python version (must be 3.9 or higher )
-   python --version
+**Solution**:
 
-   # Verify pip is using correct Python
-   which pip
-   python -m pip --version
+```bash
+# Check Python version (must be 3.11-3.13)
+python --version
 
-   # Reinstall in current environment
-   python -m pip install --force-reinstall scanmst
-   ```
+# Verify pip is using correct Python
+which pip
+python -m pip --version
+
+# Reinstall in current environment
+python -m pip install --force-reinstall scanmst
+```
 
 ### Dependency Conflicts
 
 ??? question "ERROR: pip's dependency resolver does not currently take into account all the packages"
 
-   **Symptom**: Pip reports dependency conflicts during installation
+**Symptom**: Pip reports dependency conflicts during installation
 
-   **Solution**:
-   ```bash
-   # Install in a clean environment
-   python -m venv scanmst_env
-   source scanmst_env/bin/activate
-   pip install scanmst
-   ```
+**Solution**:
+
+```bash
+# Install in a clean environment
+python -m venv scanmst_env
+source scanmst_env/bin/activate
+pip install scanmst
+```
 
 ## Runtime Issues
 
@@ -106,6 +108,6 @@ If your issue isn't covered here:
 !!! tip "Before Opening an Issue"
 
     - Update to the latest version
-    - Try with sample data (`tests/data/isoseq_test.bam`)
+    - Try with the example data (see the [Quick Start](quick-start.md))
     - Include full error traceback
     - Describe what you expected vs. what happened

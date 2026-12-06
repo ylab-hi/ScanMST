@@ -1,19 +1,22 @@
 """Module contains the main functon of scanmst."""
 
+from __future__ import annotations
+
 import copy
 import inspect
 import math
 import re
-from itertools import chain
+from itertools import chain, pairwise
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
-import HTSeq
 import pyfaidx
 import pysam
 from Bio import SearchIO
 from pyfaidx import Fasta, FastaNotFoundError
 
 from scanmst.base import (
+    BlacklistFilter,
     CircRNAFilter,
     Event,
     ExonFilter,
@@ -34,13 +37,17 @@ from scanmst.base.helper import (
 )
 from scanmst.base.mst_inference import infer_mst_from_connected_reads
 from scanmst.graph import NLPath
-from scanmst.mtype import LoggerType
 from scanmst.utils import (
     cigar_validity,
     cigarstring2cigartuples,
     get_longest_insertion_sequence,
     get_softclip_length,
 )
+
+if TYPE_CHECKING:
+    import HTSeq
+
+    from scanmst.mtype import LoggerType
 
 
 class BamScanner:
@@ -66,7 +73,7 @@ class BamScanner:
         self.in_bam_path = input_bam
         self.in_bam = pysam.AlignmentFile(input_bam, "rb")
 
-        self.bam_chrom_info = set()
+        self.bam_chrom_info: set[str] = set()
         self.mapq_cutoff = mapq_cutoff
         self.ref_genome = ref_genome.expanduser() if "~" in str(ref_genome) else ref_genome
         self.gtf = gtf.expanduser() if "~" in str(gtf) else gtf
@@ -87,8 +94,8 @@ class BamScanner:
         self.indels_fraction = indels_fraction
 
         self.aligner = aligner
-        self.representative_alignments_new_cigar = {}
-        self.representative_alignments_new_record = {}
+        self.representative_alignments_new_cigar: dict[str, str] = {}
+        self.representative_alignments_new_record: dict[str, Any] = {}
 
     def _check_bam_sort(self, header) -> bool:
         """Check if the bam file is sorted."""
@@ -147,76 +154,67 @@ class BamScanner:
                     cs_tag = read.get_tag("cs")
                 except KeyError as e:
                     self.logger.warning(f"{e}, cs tag is missing, please align with --cs.")
-                    raise SystemExit
+                    raise SystemExit from e
 
                 subs_fraction, ins_fraction, del_fraction = obtain_variants_stats(
-                    cs_tag,
+                    str(cs_tag),
                     self.long_indel_length,
                 )
                 self.logger.trace(f"{subs_fraction=}, {ins_fraction=}, {del_fraction=}")
 
-                if (
-                    subs_fraction <= self.substitutions_fraction
-                    and ins_fraction <= self.indels_fraction
-                    and del_fraction <= self.indels_fraction
-                ):
+                if subs_fraction <= self.substitutions_fraction and ins_fraction <= self.indels_fraction and del_fraction <= self.indels_fraction:
                     self.representative_alignments_new_cigar[f"{read.query_name}\t{lt_soft_len}\t{rt_soft_len}"] = read.cigarstring
-                else:
-                    # realignment using BLAT
-                    is_passed_qc = False
-                    if self.aligner:
-                        read_matched_seq = _get_read_matched_sequence(read_query_seq, lt_soft_len, rt_soft_len, read_strand)
-                        out_blat = self.aligner.query(in_seq=read_matched_seq)
-                        blat_result = None
-                        try:
-                            blat_result = SearchIO.read(out_blat, "blat-psl", pslx=True)
-                        except ValueError as e:
-                            self.logger.warning(f"Error reading BLAT result: {e}, read_name: {read.query_name}")
-                            blat_result = False
+                # realignment using BLAT
+                elif self.aligner:
+                    read_matched_seq = _get_read_matched_sequence(read_query_seq, lt_soft_len, rt_soft_len, read_strand)
+                    out_blat = self.aligner.query(in_seq=read_matched_seq)
+                    blat_result = None
+                    try:
+                        blat_result = SearchIO.read(out_blat, "blat-psl", pslx=True)
+                    except ValueError as e:
+                        self.logger.warning(f"Error reading BLAT result: {e}, read_name: {read.query_name}")
+                        blat_result = False
 
-                        if blat_result:
-                            hit, top_hsp, _mapq_aligner = self.aligner._query_insertion(
-                                blat_result,
-                                read_matched_seq,
-                                threshold_identity=0.9,
-                                top=1,
+                    if blat_result:
+                        hit, top_hsp, _mapq_aligner = self.aligner._query_insertion(
+                            blat_result,
+                            read_matched_seq,
+                            threshold_identity=0.9,
+                            top=1,
+                            min_aligned_len=self.aligner.min_aligned_len,
+                        )
+                        if hit == 1:
+                            (
+                                chrom_aligner,
+                                position_aligner,
+                                strand_aligner,
+                                cigar_aligner,
+                                nm_aligner,
+                            ) = self.aligner.psl2sam(
+                                top_hsp,
+                                in_seq_len=len(read_matched_seq),
                             )
-                            if hit == 1:
-                                (
-                                    chrom_aligner,
-                                    position_aligner,
-                                    strand_aligner,
-                                    cigar_aligner,
-                                    nm_aligner,
-                                ) = self.aligner.psl2sam(
-                                    top_hsp,
-                                    in_seq_len=len(read_matched_seq),
-                                )
-                                (
-                                    subs_fraction_aligner,
-                                    ins_fraction_aligner,
-                                    del_fraction_aligner,
-                                ) = self.aligner.obtain_variants_stats(top_hsp, in_seq_len=len(read_matched_seq))
-                                self.logger.trace(
-                                    f"{subs_fraction_aligner=}, {ins_fraction_aligner=}, {del_fraction_aligner=}"
-                                )
+                            (
+                                subs_fraction_aligner,
+                                ins_fraction_aligner,
+                                del_fraction_aligner,
+                            ) = self.aligner.obtain_variants_stats(top_hsp, in_seq_len=len(read_matched_seq))
+                            self.logger.trace(f"{subs_fraction_aligner=}, {ins_fraction_aligner=}, {del_fraction_aligner=}")
 
-                                if strand_aligner == read_strand:
-                                    updated_cigar = cigar_validity(f"{lt_soft_len}S{cigar_aligner}{rt_soft_len}S")
-                                else:
-                                    updated_cigar = cigar_validity(f"{rt_soft_len}S{cigar_aligner}{lt_soft_len}S")
+                            if strand_aligner == read_strand:
+                                updated_cigar = cigar_validity(f"{lt_soft_len}S{cigar_aligner}{rt_soft_len}S")
+                            else:
+                                updated_cigar = cigar_validity(f"{rt_soft_len}S{cigar_aligner}{lt_soft_len}S")
 
-                                self.logger.trace(f"{cigar_aligner=},{updated_cigar=}")
-                                if (
-                                    subs_fraction_aligner <= self.substitutions_fraction
-                                    and ins_fraction_aligner <= self.indels_fraction
-                                    and del_fraction_aligner <= self.indels_fraction
-                                ):
-                                    # use original mapq as realignment mapq temporarily
-                                    new_record = f"{chrom_aligner},{position_aligner + 1},{strand_aligner},{updated_cigar},{read_mapq},{nm_aligner}"
-                                    self.representative_alignments_new_record[f"{read.query_name}\t{lt_soft_len}\t{rt_soft_len}"] = new_record
-                                    is_passed_qc = True
-
+                            self.logger.trace(f"{cigar_aligner=},{updated_cigar=}")
+                            if (
+                                subs_fraction_aligner <= self.substitutions_fraction
+                                and ins_fraction_aligner <= self.indels_fraction
+                                and del_fraction_aligner <= self.indels_fraction
+                            ):
+                                # use original mapq as realignment mapq temporarily
+                                new_record = f"{chrom_aligner},{position_aligner + 1},{strand_aligner},{updated_cigar},{read_mapq},{nm_aligner}"
+                                self.representative_alignments_new_record[f"{read.query_name}\t{lt_soft_len}\t{rt_soft_len}"] = new_record
 
 
 def _get_read_matched_sequence(read_query_seq, lt_soft_len, rt_soft_len, read_strand) -> str:
@@ -277,7 +275,7 @@ def update_position_event_list(event_list: list[Event]) -> list[Event]:
                    Update [c3] of evt3 using pre_read_info, Add `evt3` in the list.
     """
 
-    def is_start_match(event: Event, check_bp1=False) -> bool:
+    def is_start_match(event: Event, check_bp1=False) -> bool | None:
         """Check if event breakpoint equals to event's ref_start"""
         bp1_position = int(event.bp1.split(":")[1])
         bp2_position = int(event.bp2.split(":")[1])
@@ -298,7 +296,7 @@ def update_position_event_list(event_list: list[Event]) -> list[Event]:
         return event_list
     pre_read_info = None
     updated_event_list = []
-    for idx, (pre_evt, next_evt) in enumerate(zip(event_list[:], event_list[1:]), 1):
+    for idx, (pre_evt, next_evt) in enumerate(pairwise(event_list), 1):
         # if is_read_reversed is True, pre_read will be read2, intersected read will be read1
         # otherwise pre_read will be read1, intersected read will be read2
         if pre_evt.is_read_reversed:
@@ -440,7 +438,7 @@ def detect_sv_from_cigar(
         event_list: list[Event] = []
         # every chain is a group of connected reads
         # every chain may have a list of events
-        for lt, rt in zip(read_chains[:], read_chains[1:]):
+        for lt, rt in pairwise(read_chains):
             if (lt, rt) in reads_pair_mode_dict:
                 lt_mode, rt_mode = reads_pair_mode_dict[lt, rt]
             elif (rt, lt) in reads_pair_mode_dict:
@@ -498,6 +496,7 @@ def _scan_bam_helper(
     max_allowed_nm,
     min_soft_seg_len,
     blat_ident_pct_cutoff,
+    min_blat_aligned_len,
     splice_bin,
     motif_required,
     long_indel_length,
@@ -509,6 +508,7 @@ def _scan_bam_helper(
     prune_threshold,
     max_allowed_ins,
     read_insertion_len_threshold,
+    blacklist,
 ):
     """Scan BAM file and write output to file."""
     from loguru import logger
@@ -519,6 +519,8 @@ def _scan_bam_helper(
     cvg, gene_iv = _get_cvg_gene_iv(gtf, splice_bin)
     exon_filter = ExonFilter(gtf, boundary_size)
     rt_switching_filter = RTSwitchingFilter(rt_switching_filter_len)
+    blacklist_filter = BlacklistFilter(blacklist) if blacklist else None
+    num_blacklisted_events = 0
     in_bam_io_object = pysam.AlignmentFile(in_bam_path, "rb")
 
     if running_mode == "parallel":
@@ -542,6 +544,7 @@ def _scan_bam_helper(
             fix_log_file=blat_log_file,
             is_start_server=blat_is_start_server,
             lock=lock,
+            min_aligned_len=min_blat_aligned_len,
         )
 
     nls_src_forms_list = []
@@ -763,6 +766,12 @@ def _scan_bam_helper(
                             "DEL",
                             "IDUP",
                         }:
+                            if blacklist_filter is not None and blacklist_filter.is_in_blacklist(event):
+                                num_blacklisted_events += 1
+                                logger.trace(
+                                    f"{event} is filtered out owing to BlacklistFilter",
+                                )
+                                continue
                             if exon_filter:
                                 if not exon_filter.is_breakpoints_in_same_exon(
                                     event,
@@ -836,6 +845,8 @@ def _scan_bam_helper(
                     logger.trace(
                         f"{read.query_name=} does not pass the num of mismatches(edit distance) cutoff.{nm=}",
                     )
+    if blacklist_filter is not None:
+        logger.info(f"{identified_key=}: {num_blacklisted_events} junctions filtered out owing to BlacklistFilter")
     logger.debug(f"Total nlpaths: {nls_src_forms_list}")
     logger.complete()
     in_bam_io_object.close()
@@ -859,6 +870,7 @@ def scanbam_run(
     max_allowed_nm,
     min_soft_seg_len,
     blat_ident_pct_cutoff,
+    min_blat_aligned_len,
     long_indel_length,
     substitutions_fraction,
     indels_fraction,
@@ -869,6 +881,7 @@ def scanbam_run(
     prune_threshold,
     max_allowed_ins,
     read_insertion_len_threshold,
+    blacklist=None,
 ):
     """Main function to run scanbam."""
     bam_scanner = BamScanner(
@@ -905,6 +918,12 @@ def scanbam_run(
     contigs = [contig for contig in sorted(bam_scanner.bam_chrom_info) if "_" not in contig and "M" not in contig]
 
     logger.info(f" Processing {contigs=}")
+    if blacklist:
+        blacklist_chroms = BlacklistFilter(blacklist).chroms
+        if not blacklist_chroms & set(contigs):
+            logger.warning(
+                f"No chromosome in blacklist {blacklist} matches a processed BAM contig (e.g. 'chr1' vs '1'); the blacklist will filter nothing.",
+            )
     running_mode = "normal" if parallel == 1 else "parallel"
     # get current local namespace
     self_local_namespace = copy.copy(locals())

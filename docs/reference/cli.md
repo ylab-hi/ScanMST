@@ -4,19 +4,19 @@ Complete reference for all ScanMLST command-line interface parameters.
 
 ## Overview
 
-______________________________________________________________________
+---
 
 ```console
 ❯ scanmst -h
 
 usage: scanmst [-h] [--version] --input INPUT --ref REF --gtf GTF --output OUTPUT [--output-seq {consensus,reference,both}] [--sr SUPPORT_READS]
-               [--splice-bin SPLICE_BIN] [--mapq MAPQ] [--log-level {info,debug,trace,warning}] [--parallel PARALLEL] [--aligner {blat,}]
-               [--blat-identity IDENT_CUTOFF] [--blat-2bit BLAT_TWO_BIT] [--blat-nclosed] [--blat-nsleep] [--blat-port BLAT_PORT] [--species {human,mouse}]
-               [--circular-rna-filter {remove,keep,extract}] [--off-exon-filter] [--rt-switching-filter RT_SWITCHING_FILTER_LEN] [--ncan] [--graph] [--refine] [--refine-threshold REFINE_THRESHOLD]
-               [--nbound] [--max-allowed-nm MAX_ALLOWED_NM] [--max-allowed-ins MAX_ALLOWED_INS] [--min-required-ins MIN_REQUIRED_INS] [--long-indel-length LONG_INDEL_LENGTH]
-               [--indel-fraction INDEL_FRACTION] [--prune-threshold PRUNE_THRESHOLD] [--soft-len SOFT_LEN]
-               [--mismatch MISMATCH] [--min-soft-seg-len MIN_SOFT_SEG_LEN] [--alignment-fraction ALIGNMENT_FRACTION]
-               [--substitution-fraction SUBSTITUTIONS_FRACTION] [--ignore-circle] [--rescue-sr]
+               [--splice-bin SPLICE_BIN] [--mapq MAPQ] [--log-level {info,debug,trace,warning}] [--thread THREAD] [--aligner {blat,}]
+               [--blat-identity IDENT_CUTOFF] [--min-blat-aligned-len MIN_BLAT_ALIGNED_LEN] [--blat-2bit BLAT_TWO_BIT] [--blat-nclosed] [--blat-nsleep] [--blat-port BLAT_PORT] [--species {human,mouse}]
+               [--circular-rna-filter {remove,keep,extract}] [--off-exon-filter] [--rt-switching-filter RT_SWITCHING_FILTER_LEN] [--blacklist BED] [--ncan] [--graph] [--refine]
+               [--refine-threshold REFINE_THRESHOLD] [--prune-threshold PRUNE_THRESHOLD] [--max-allowed-nm MAX_ALLOWED_NM] [--max-allowed-ins MAX_ALLOWED_INS]
+               [--min-required-ins MIN_REQUIRED_INS] [--min-soft-seg-len MIN_SOFT_SEG_LEN] [--long-indel-length LONG_INDEL_LENGTH]
+               [--indel-fraction INDEL_FRACTION] [--substitution-fraction SUBSTITUTIONS_FRACTION] [--rescue-sr] [--soft-len SOFT_LEN] [--mismatch MISMATCH]
+               [--alignment-fraction ALIGNMENT_FRACTION] [--nbound] [--ignore-circle]
 
 scanmst 🚀 Multi-segment transcript (MST) identification using transcriptomic long reads data
 
@@ -36,6 +36,8 @@ options:
   --thread THREAD                         Set the thread number (default: 1)
   --aligner {blat,}                       Aligner used for additional realignment to recover missing chimeric alignments. (default: None)
   --blat-identity IDENT_CUTOFF            BLAT identity cutoff (default: 0.9)
+  --min-blat-aligned-len MIN_BLAT_ALIGNED_LEN
+                                          Minimum aligned length (bp) of a BLAT hit; shorter hits are treated as unaligned (default: 30)
   --blat-2bit BLAT_TWO_BIT                Reference genome in 2bit format for BLAT aligner
   --blat-nclosed                          Close BLAT server when the job is complete (default: True)
   --blat-nsleep                           Whether to sleep randomly before starting BLAT server (default: True)
@@ -46,6 +48,7 @@ options:
   --off-exon-filter                       Turn on exon filter (default: True)
   --rt-switching-filter RT_SWITCHING_FILTER_LEN
                                           Set the length threshold for RT switching filter. (default length: 10)
+  --blacklist BED                         BED file (optionally gzipped) of regions to exclude, e.g. hg38-blacklist.v2.bed; junctions with a breakpoint inside any region are discarded. (default: no blacklist)
   --ncan                                  Considering non-canonical splice sites (default: False)
   --graph                                 Whether to output transcript segment graph. (default: False)
   --refine                                Whether to refine the transcript segment graph after construction. (default: False)
@@ -116,9 +119,9 @@ Output sequence type
 
 **Default:** `consensus`
 
- -  `consensus`: consensus sequences derived from reads
- -  `reference`: sequences based on the reference genome
- -  `both`: consensus and reference sequences
+- `consensus`: consensus sequences derived from reads
+- `reference`: sequences based on the reference genome
+- `both`: consensus and reference sequences
 
 ### `--sr`
 
@@ -152,16 +155,15 @@ The reference genome in 2BIT format is required only when the `--aligner` option
 
 Port for BLAT server.
 
-
 ### `--circular-rna-filter`
 
 **Default:** `remove`
 
 The way of dealing with putative circular RNAs.
 
- -  `remove`: remove putative circular RNAs.
- -  `keep`: keep putative circular RNAs.
- -  `extract`: extract putative circular RNAs only.
+- `remove`: remove putative circular RNAs.
+- `keep`: keep putative circular RNAs.
+- `extract`: extract putative circular RNAs only.
 
 ### `--off-exon-filter`
 
@@ -175,6 +177,20 @@ Disable exon filter. When enabled by default, this filter removes segment links 
 
 Set the length threshold for RT switching filter.
 
+### `--blacklist`
+
+**Default:** none (no regions are excluded)
+
+BED file of genomic regions to exclude, such as the ENCODE blacklist (`hg38-blacklist.v2.bed`, plain or `.bed.gz`). A junction (segment link) is discarded when either of its breakpoints falls inside a listed region. The read that carries such a junction is then dropped from MST calling, the same way the other junction filters work.
+
+- Only the first three BED columns (`chrom`, `start`, `end`) are used. BED coordinates are 0-based and half-open. Blank lines and `#`, `track` and `browser` header lines are skipped.
+- Chromosome names must match the BAM exactly. `chr1` and `1` are treated as different names, and ScanMST warns when no blacklist chromosome matches a BAM contig.
+
+```bash
+scanmst --input sample.bam --ref hg38.fa --gtf gencode.gtf --output out/sample \
+        --blacklist hg38-blacklist.v2.bed
+```
+
 ### `--ncan`
 
 **Default:** `False`
@@ -186,7 +202,6 @@ When enabled, segment links involving non-canonical splice sites are included.
 **Default:** `False`
 
 Whether to output the graph. When enabled, transcript segment graphs are exported in JSON format.
-
 
 ### `--refine`
 
@@ -223,7 +238,6 @@ Minimum required insertion length in read to infer chimeric alignment.
 **Default:** `200`
 
 Minimum length of soft-clipped portion required to trigger BLAT alignment to infer chimeric alignment.
-
 
 ### `--long-indel-length`
 
@@ -270,7 +284,7 @@ Minimum length of soft-clipped portion to be rescued.
 
 ### `--mismatch`
 
-**Default:** `5`
+**Default:** `3`
 
 Maximum number of mismatched bases allowed in a rescued segment
 
@@ -286,7 +300,7 @@ Minimum fraction of the sequence that must align in Smith-Waterman local alignme
 
 Whether to add maximum increment limit using average reads depth when rescuing SR. Enabled by default.
 
-______________________________________________________________________
+---
 
 ## See Also
 
