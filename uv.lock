@@ -14,7 +14,7 @@ resolution-markers = [
 
 [[package]]
 name = "alignparse"
-version = "0.7.1"
+version = "0.8.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "biopython" },
@@ -32,7 +32,7 @@ dependencies = [
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9a/11/2e96fda796d95554625f3ec2054f835f8779476bbf705949311b96dcc5ed/alignparse-0.7.1.tar.gz", hash = "sha256:ef7b526823c9894919838e0614a21e3a15aadeaf615428a78c9405b47cd97548", size = 974526, upload-time = "2025-04-05T21:54:57.168Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/20/bd/034c2ee1ac5466fda199c803ea9b538b66c738b1979028e388cefd304d1e/alignparse-0.8.0.tar.gz", hash = "sha256:79e825180922d123b1bfbb0f6423673685287493fd513cdceff6c088402c5c75", size = 975038, upload-time = "2025-10-24T14:34:09.67Z" }
 
 [[package]]
 name = "argcomplete"
@@ -2446,7 +2446,7 @@ typing = [
 
 [package.metadata]
 requires-dist = [
-    { name = "alignparse", specifier = ">=0.7.1,<0.8" },
+    { name = "alignparse", specifier = ">=0.7.1,<0.9" },
     { name = "biopython", specifier = ">=1.81,<2" },
     { name = "htseq", specifier = ">=2.1.2,<3" },
     { name = "intervaltree", specifier = ">=3.1.0,<4" },
