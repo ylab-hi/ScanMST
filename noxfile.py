@@ -9,19 +9,18 @@ import nox
 from nox import Session
 
 package = "scanmst"
-# Capped at 3.10 by the pysam==0.19.0 pin (no cp311/cp312 wheels), matching
-# requires-python in pyproject.toml.
-python_versions = ["3.9", "3.10"]
+# Matches requires-python in pyproject.toml (>=3.11,<3.14).
+python_versions = ["3.11", "3.12", "3.13"]
 nox.needs_version = ">= 2024.3.2"
 # uv provides the virtualenvs; fall back to virtualenv where uv is unavailable.
 nox.options.default_venv_backend = "uv|virtualenv"
-nox.options.sessions = (
+nox.options.sessions = [
     "pre-commit",
     "safety",
     "mypy",
     "tests",
     "typeguard",
-)
+]
 
 
 def activate_virtualenv_in_precommit_hooks(session: Session) -> None:
@@ -88,7 +87,7 @@ def precommit(session: Session) -> None:
 
 @nox.session(python=python_versions)
 def safety(session: Session) -> None:
-    """Scan dependencies for insecure packages."""
+    """Scan dependencies for known vulnerabilities."""
     requirements = Path(session.create_tmp()) / "requirements.txt"
     # Replaces nox-poetry's session.poetry.export_requirements().
     session.run(
@@ -102,8 +101,21 @@ def safety(session: Session) -> None:
         str(requirements),
         external=True,
     )
-    session.install("safety")
-    session.run("safety", "check", "--full-report", f"--file={requirements}")
+    # `safety check` was deprecated in June 2024 and now exits 64 regardless of
+    # findings; `safety scan` requires an account and a SAFETY_API_KEY secret.
+    # pip-audit needs neither and reads the same requirements file.
+    session.install("pip-audit")
+    # --no-deps/--disable-pip: `uv export` already emits a fully pinned, resolved
+    # set, so there is nothing to re-resolve. Without them pip-audit shells out to
+    # pip and tries to build every sdist (pysam among them) just to rediscover
+    # dependencies it already has.
+    session.run(
+        "pip-audit",
+        "--no-deps",
+        "--disable-pip",
+        "--requirement",
+        str(requirements),
+    )
 
 
 @nox.session(python=python_versions)
@@ -152,7 +164,7 @@ def typeguard(session: Session) -> None:
     session.run("pytest", f"--typeguard-packages={package}", *session.posargs)
 
 
-@nox.session(python="3.10")
+@nox.session(python="3.13")
 def refurb(session: Session) -> None:
     """Refactoring suggestions using refurb."""
     # Previously this passed `args` to session.install instead of session.run,
