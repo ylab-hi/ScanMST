@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # htslib is built inside the manylinux container by
       # scripts/build-htslib.sh via cibuildwheel's before-all; the runner
@@ -50,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install htslib
         run: |
@@ -59,12 +59,12 @@ jobs:
           echo "HTSLIB_ROOT=/usr" >> "$GITHUB_ENV"
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
 
       - name: Set up Python
-        run: uv python install 3.10
+        run: uv python install 3.13
 
       # `uv build` (not `--sdist`) also builds a wheel *from* the sdist, so a
       # green run here proves the sdist is self-contained -- i.e. that
