@@ -175,7 +175,7 @@ def merge_nlpath(path1: NLPath, path2: NLPath, start_index: int):
     logger.debug(f"merge {path1=}")
     logger.debug(f"merge {path2=}")
     for idx, (updated_node, current_node) in enumerate(
-        zip(path1[start_index : start_index + len(path2)], path2),  # type: ignore
+        zip(path1[start_index : start_index + len(path2)], path2, strict=False),  # type: ignore
     ):
         updated_node.merge(current_node)
 
@@ -202,7 +202,7 @@ def merge_same_len_node_list(
     """
 
     for idx, (node1, node2) in enumerate(
-        zip(path1[start_index : start_index + len(path2)], path2),  # type: ignore
+        zip(path1[start_index : start_index + len(path2)], path2, strict=False),  # type: ignore
     ):
         node1_edge = path1.next_edge(nodes=node1, nodes_idx=start_index + idx)
         node2_edge = path2.next_edge(nodes=node2, nodes_idx=idx)
@@ -302,14 +302,14 @@ class ClusterFinder:
         for result in results:
             if result is not None:
                 (ind_x, ind_y), distance = result
-                self._precomputed_distance[(ind_x, ind_y)] = distance
+                self._precomputed_distance[ind_x, ind_y] = distance
 
     def get_distance(self, x: int, y: int) -> float:
         """Get distance between two NLPaths."""
         if self._precomputed_distance.get((x, y)) is not None:
-            return self._precomputed_distance[(x, y)]
+            return self._precomputed_distance[x, y]
         if self._precomputed_distance.get((y, x)) is not None:
-            return self._precomputed_distance[(y, x)]
+            return self._precomputed_distance[y, x]
         msg = f"distance between {x} and {y} is not precomputed"
         raise ValueError(msg)
 
@@ -405,7 +405,7 @@ class ClusterFinder:
         self,
         path1: NLPath,
         path2: NLPath,
-        merge_keys: dict[int, list[str]],
+        merge_keys: dict[str, list[str]],
     ) -> bool:
         nlpath_2_nodes_key = "".join(merge_keys[path2.id])
 
@@ -427,7 +427,7 @@ class ClusterFinder:
 
         return False
 
-    def check_merge(self, path1: NLPath, path2: NLPath, merge_keys: dict[int, list[str]]):
+    def check_merge(self, path1: NLPath, path2: NLPath, merge_keys: dict[str, list[str]]):
         """Check if nlpath1 can merge nlpath2."""
         if len(merge_keys[path1.id]) >= len(merge_keys[path2.id]):
             return self.check_if_two_nlpath_merge(path1, path2, merge_keys)
