@@ -10,6 +10,13 @@ on:
       - main
       - dev
 
+# pyabpoa ships only an sdist, and its setup.py compiles with -march=native by
+# default. A wheel built that way lands in the shared uv cache, and a later job on
+# a runner with an older CPU then crashes with SIGILL (pytest exit code -4).
+# SSE4 makes the build portable across x86-64 runners.
+env:
+  SSE4: "1"
+
 jobs:
   tests:
     name: ${{ matrix.session }} ${{ matrix.python-version }} / ${{ matrix.os }}
@@ -33,7 +40,7 @@ jobs:
 
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # The _cppext extension links against htslib and zlib. Nothing installed
       # them before, so the compiled build had never actually run in CI.
@@ -52,9 +59,12 @@ jobs:
           echo "HTSLIB_ROOT=$(brew --prefix)" >> "$GITHUB_ENV"
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+          # Changing the key drops wheels built before SSE4 was set: uv keys a built
+          # wheel on the sdist hash, not on env vars, so it would never rebuild them.
+          cache-suffix: pyabpoa-sse4
 
       - name: Set up Python ${{ matrix.python-version }}
         run: uv python install ${{ matrix.python-version }}
@@ -76,7 +86,7 @@ jobs:
     needs: tests
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # `uv run --group dev` builds the project, and the _cppext extension links
       # against htslib, so this job needs it just as the test matrix does. The
@@ -88,9 +98,12 @@ jobs:
           echo "HTSLIB_ROOT=/usr" >> "$GITHUB_ENV"
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+          # Changing the key drops wheels built before SSE4 was set: uv keys a built
+          # wheel on the sdist hash, not on env vars, so it would never rebuild them.
+          cache-suffix: pyabpoa-sse4
 
       - name: Set up Python
         run: uv python install 3.13

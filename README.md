@@ -47,8 +47,8 @@ If you have some issues, please check the [document](https://ylab-hi.github.io/S
 ❯ scanmst -h
 usage: scanmst [-h] [--version] --input INPUT --ref REF --gtf GTF --output OUTPUT [--output-seq {consensus,reference,both}] [--sr SUPPORT_READS]
                [--splice-bin SPLICE_BIN] [--mapq MAPQ] [--log-level {info,debug,trace,warning}] [--thread THREAD] [--aligner {blat,}]
-               [--blat-identity IDENT_CUTOFF] [--blat-2bit BLAT_TWO_BIT] [--blat-nclosed] [--blat-nsleep] [--blat-port BLAT_PORT] [--species {human,mouse}]
-               [--circular-rna-filter {remove,keep,extract}] [--off-exon-filter] [--rt-switching-filter RT_SWITCHING_FILTER_LEN] [--ncan] [--graph]
+               [--blat-identity IDENT_CUTOFF] [--min-blat-aligned-len MIN_BLAT_ALIGNED_LEN] [--blat-2bit BLAT_TWO_BIT] [--blat-nclosed] [--blat-nsleep] [--blat-port BLAT_PORT] [--species {human,mouse}]
+               [--circular-rna-filter {remove,keep,extract}] [--off-exon-filter] [--rt-switching-filter RT_SWITCHING_FILTER_LEN] [--blacklist BED] [--ncan] [--graph]
                [--refine] [--refine-threshold REFINE_THRESHOLD] [--prune-threshold PRUNE_THRESHOLD] [--max-allowed-nm MAX_ALLOWED_NM]
                [--max-allowed-ins MAX_ALLOWED_INS] [--min-required-ins MIN_REQUIRED_INS] [--min-soft-seg-len MIN_SOFT_SEG_LEN]
                [--long-indel-length LONG_INDEL_LENGTH] [--indel-fraction INDEL_FRACTION] [--substitution-fraction SUBSTITUTIONS_FRACTION] [--rescue-sr]
@@ -72,6 +72,8 @@ options:
   --thread THREAD                         Set the thread number (default: 1)
   --aligner {blat,}                       Aligner used for additional realignment to recover missing chimeric alignments. (default: None)
   --blat-identity IDENT_CUTOFF            BLAT identity cutoff (default: 0.9)
+  --min-blat-aligned-len MIN_BLAT_ALIGNED_LEN
+                                          Minimum aligned length (bp) of a BLAT hit; shorter hits are treated as unaligned (default: 30)
   --blat-2bit BLAT_TWO_BIT                Reference genome in 2bit format for BLAT aligner
   --blat-nclosed                          Close BLAT server when the job is complete (default: True)
   --blat-nsleep                           Whether to sleep randomly before starting BLAT server (default: True)
@@ -82,6 +84,7 @@ options:
   --off-exon-filter                       Turn on exon filter (default: True)
   --rt-switching-filter RT_SWITCHING_FILTER_LEN
                                           Set the length threshold for RT switching filter. (default length: 10)
+  --blacklist BED                         BED file (optionally gzipped) of regions to exclude, e.g. hg38-blacklist.v2.bed; junctions with a breakpoint inside any region are discarded. (default: no blacklist)
   --ncan                                  Considering non-canonical splice sites (default: False)
   --graph                                 Whether to output transcript segment graph. (default: False)
   --refine                                Whether to refine the transcript segment graph after construction. (default: False)
@@ -128,19 +131,18 @@ Contributions are very welcome. To learn more, see the [Contributor Guide].
 
 ## 🪪 **License**
 
-ScanMST is free software available under the GNU General Public License v3.0 (GPLv3). You are free to modify and redistribute this software under the terms of this license.
+ScanMST is free software released under the [GNU General Public License v3.0 or later](LICENSE) (GPL-3.0-or-later). You may use it for any purpose, **including commercial use**, and modify and redistribute it under the terms of that license.
 
-### ⚠️ External Dependency Licensing (BLAT)
+### ⚠️ Optional BLAT aligner has separate terms
 
-While ScanMST itself is GPL-licensed, it utilizes the **BLAT** aligner for specific functionality. BLAT is **not** distributed with ScanMST; it is downloaded automatically from the University of California, Santa Cruz (UCSC) servers upon first use.
+The restriction below applies **only to BLAT, not to ScanMST**, and only if you choose `--aligner blat`. ScanMST does not use BLAT unless you pass that option.
 
-### BLAT License Terms:
+BLAT is a third-party program from the University of California, Santa Cruz (UCSC). It is **not** distributed with ScanMST; ScanMST downloads it from UCSC the first time you select `--aligner blat`, and runs it as a separate program. BLAT's own license terms are:
 
-- Academic/Non-Profit: Free for use.
+- **Academic / non-profit use:** free.
+- **Commercial use:** requires a license from [Kent Informatics](https://kentinformatics.com/).
 
-- Commercial: A license is required from [Kent Informatics](https://kentinformatics.com/).
-
-By using this software with the `--aligner blat` option, you acknowledge that you are responsible for adhering to the [UCSC](https://genome.ucsc.edu/license/) and [Kent Informatics](https://kentinformatics.com/) license terms regarding the use of BLAT executables.
+If you use `--aligner blat`, you are responsible for complying with the [UCSC](https://genome.ucsc.edu/license/) and [Kent Informatics](https://kentinformatics.com/) terms for BLAT.
 
 ## 🤝 **Contact**
 
