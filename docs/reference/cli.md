@@ -46,7 +46,7 @@ options:
   --circular-rna-filter {remove,keep,extract}
                                           The way of dealing with putative circular RNAs (default: remove)
   --off-exon-filter                       Turn on exon filter (default: True)
-  --del-link                              Report deletion (DEL) junctions as segment links instead of merging their two segments (default: False)
+  --del-link                              Report deletion (DEL) junctions that are not annotated introns as segment links, not merged segments (default: False)
   --rt-switching-filter RT_SWITCHING_FILTER_LEN
                                           Set the length threshold for RT switching filter. (default length: 10)
   --blacklist BED                         BED file (optionally gzipped) of regions to exclude, e.g. hg38-blacklist.v2.bed; junctions with a breakpoint inside any region are discarded. (default: no blacklist)
@@ -177,6 +177,8 @@ Disable exon filter. When enabled by default, this filter removes segment links 
 **Default:** `False`
 
 Report deletion junctions (same chromosome, same strand, collinear order) as segment links of type `DEL`. By default the two segments on either side of such a junction are merged into one segment, and reads whose junctions are all deletions are discarded. With `--del-link` the segments stay separate, the junction is written to the VCF as `<DEL>` with `LINKTYPE=DEL`, and reads with only deletion junctions are reported as multi-segment transcripts.
+
+Deletion junctions whose two breakpoints match the ends of one intron annotated in the GTF (within 10 bp at each end) are ordinary splicing of a long intron. They are still merged and never reported as links.
 
 ### `--rt-switching-filter`
 

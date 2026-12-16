@@ -209,6 +209,24 @@ class TestBasicGraphAndNLPathAdvanced:
         assert isinstance(hash(path), int)
         assert "NLPath(" in repr(path)
 
+        # a predicate limits squeezing to the DEL edges it accepts
+        k1 = _mk_node("chr1", "+", [[100, 200]], NodeIdentity.HEAD, "r1")
+        k2 = _mk_node("chr1", "+", [[300, 400]], NodeIdentity.MID, "r1")
+        k3 = _mk_node("chr1", "+", [[900, 1000]], NodeIdentity.TAIL, "r1")
+        kept = NLPath.from_nodes_and_edges_data(
+            [k1, k2, k3],
+            [
+                _mk_edge_data(VariationType.DEL, ("chr1", 200), ("chr1", 300), ["r1"]),
+                _mk_edge_data(VariationType.DEL, ("chr1", 400), ("chr1", 900), ["r1"]),
+            ],
+        )
+        kept.squeeze(lambda edge: edge.break_point2.pos == 300)
+        assert [[(e.start, e.end) for e in n.exons] for n in kept.nodes] == [[(100, 200), (300, 400)], [(900, 1000)]]
+        assert [(e.variation_type, e.break_point1.pos, e.break_point2.pos) for e in kept.edges.values()] == [(VariationType.DEL, 400, 900)]
+        kept.squeeze(lambda _edge: True)
+        assert len(kept.nodes) == 1
+        assert not kept.edges
+
         # Circle detection via identical middle nodes
         cm1 = _mk_node("chr1", "+", [[100, 200]], NodeIdentity.HEAD, "r1")
         cm2 = _mk_node("chr2", "+", [[300, 400]], NodeIdentity.MID, "r1")

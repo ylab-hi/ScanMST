@@ -34,7 +34,7 @@ from .merge_condition import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Callable, Iterable, Iterator
 
     from scanmst.base.basic_read import Read
 
@@ -889,8 +889,11 @@ class NLPath:
 
         return Exons(merged_exons)
 
-    def squeeze(self) -> None:
-        """Squeeze nodes whose edge is del in the path."""
+    def squeeze(self, should_squeeze: Callable[[Edge], bool] | None = None) -> None:
+        """Squeeze nodes whose edge is del in the path.
+
+        :param should_squeeze: if given, only the DEL edges it accepts are squeezed; the others stay as links
+        """
         logger.trace(f"Squeeze {self!r}")
 
         if not self.nodes:
@@ -913,7 +916,7 @@ class NLPath:
             prev_node = new_nodes[-1]
             next_node = self.nodes[idx + 1]
 
-            if edge.variation_type.is_del():
+            if edge.variation_type.is_del() and (should_squeeze is None or should_squeeze(edge)):
                 if prev_node.strand.is_forward() and next_node.strand.is_forward():
                     merged_exons = NLPath.merge_exons(prev_node.exons, next_node.exons)
                     prev_node.exons = merged_exons

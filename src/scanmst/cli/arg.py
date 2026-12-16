@@ -58,7 +58,7 @@ class DefaultOptions:
     rt_switching_filter_len: int = 10
     # BED file of regions whose junctions are discarded (None: no blacklist)
     blacklist: str | None = None
-    # keep DEL hops as segment links instead of merging their two segments
+    # keep DEL hops that are not annotated introns as segment links instead of merging their two segments
     del_link: bool = False
     ignore_circle: bool = False
     rescue_sr: bool = False
@@ -402,7 +402,7 @@ def parse_args() -> argparse.ArgumentParser:
         action="store_true",
         dest="del_link",
         default=DefaultOptions.del_link,
-        help="Report deletion (DEL) junctions as segment links instead of merging their two segments (default: %(default)s)",
+        help="Report deletion (DEL) junctions that are not annotated introns as segment links, not merged segments (default: %(default)s)",
     )
     # SR Rescuer parameters
     parser.add_argument(

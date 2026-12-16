@@ -44,6 +44,23 @@ def circ_filter(tmp_path_factory):
 
 
 @pytest.mark.parametrize(
+    ("chrom", "pos1", "pos2", "expected"),
+    [
+        ("chr1", 2000, 5000, True),  # exactly T1 intron 1
+        ("chr1", 5000, 2000, True),  # breakpoint order does not matter
+        ("chr1", 24003, 20992, True),  # T2 intron on the - strand, within tolerance at both ends
+        ("chr1", 2000, 5011, False),  # one end beyond the tolerance
+        ("chr1", 2000, 8000, False),  # skips exon 2: spans two introns, matches neither
+        ("chr1", 3000, 4000, False),  # inside an intron but not at its ends
+        ("chr1", 30000, 40000, False),  # no annotation
+        ("chr9", 2000, 5000, False),  # chromosome absent from the annotation
+    ],
+)
+def test_is_annotated_intron(circ_filter, chrom, pos1, pos2, expected):
+    assert circ_filter.is_annotated_intron(chrom, pos1, pos2, tolerance=10) is expected
+
+
+@pytest.mark.parametrize(
     ("first", "second"),
     [
         # + strand back-jump: 5' segment downstream of the 3' segment, both unspliced (e.g. event 166)

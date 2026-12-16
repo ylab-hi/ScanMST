@@ -234,6 +234,17 @@ class CircRNAFilter:
         )
         self.breakpoint_diff_threshold = breakpoint_diff_threshold
 
+    def is_annotated_intron(self, chrom: str, pos1: int, pos2: int, tolerance: int) -> bool:
+        """Check if a junction joins the two ends of one annotated intron, i.e. is ordinary splicing.
+
+        :param tolerance: allowed distance at each end; must not exceed the boundary size of the filter
+        """
+        start, end = sorted((pos1, pos2))
+        return any(
+            abs(intron.start - start) <= tolerance and abs(intron.end - end) <= tolerance
+            for intron in self.introns_gas[HTSeq.GenomicPosition(chrom, start, ".")]
+        )
+
     def is_circrna(self, nlpath) -> bool:
         nodes = nlpath.nodes
         # one-hop event

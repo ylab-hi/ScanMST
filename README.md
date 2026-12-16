@@ -82,7 +82,7 @@ options:
   --circular-rna-filter {remove,keep,extract}
                                           The way of dealing with putative circular RNAs (default: remove)
   --off-exon-filter                       Turn on exon filter (default: True)
-  --del-link                              Report deletion (DEL) junctions as segment links instead of merging their two segments (default: False)
+  --del-link                              Report deletion (DEL) junctions that are not annotated introns as segment links, not merged segments (default: False)
   --rt-switching-filter RT_SWITCHING_FILTER_LEN
                                           Set the length threshold for RT switching filter. (default length: 10)
   --blacklist BED                         BED file (optionally gzipped) of regions to exclude, e.g. hg38-blacklist.v2.bed; junctions with a breakpoint inside any region are discarded. (default: no blacklist)

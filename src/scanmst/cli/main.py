@@ -812,13 +812,23 @@ def _scan_bam_helper(
 
                         read_name_to_seq_dict[read_name] = read_sequence
 
-                        # with del_link, DEL hops stay in the path as segment links
-                        if not del_link:
+                        if del_link:
+                            # a DEL hop over an annotated intron is ordinary splicing and is merged;
+                            # every other DEL hop stays in the path as a segment link
+                            nlpath.squeeze(
+                                lambda edge: circ_rna_filter.is_annotated_intron(
+                                    edge.break_point1.chrom,
+                                    edge.break_point1.pos,
+                                    edge.break_point2.pos,
+                                    boundary_size,
+                                ),
+                            )
+                        else:
                             nlpath.squeeze()
                         nlpath.setup_breakpoints()
 
                         if (
-                            (del_link or not nlpath.is_all_type_del())
+                            (bool(nlpath.edges) if del_link else not nlpath.is_all_type_del())
                             and not nlpath.is_forming_circle(genome_fasta, prune_threshold)
                             and nlpath.is_maximum_novel_insertion_length_valid(max_allowed_ins)
                             and nlpath.is_minimum_node_length_larger_than_threshold(boundary_size)
