@@ -91,12 +91,10 @@ class VCFWriter(Writer):
         "DP2": "Total read depth at the breakpoint2",
         "SR": "The number of support reads for the link",
         "OSR": "The number of support reads for the link prior to rescue processing",
-        "LINKTYPE": "The type of link, ICRL, ICTL, ITPL, ITTL.",
         "SVLEN": "Difference in length between REF and ALT alleles",
         "CHR2": "Chromosome for end coordinate of the link",
         "SVEND": "End position of the link",  # change to SVEND in order to meet vcf standard
         "END": "End position of the variant described in this record",
-        "SVTYPE": "The matching SV type, TDUP, INV, TRA.",
         "GENE1": "Overlapped coding gene for breakpoint1",
         "GENE2": "Overlapped coding gene for breakpoint2",
         "SEGMENT1": "ID for source transcript segment",  # Given multiple transcripts, there may be multiple segments
@@ -116,6 +114,7 @@ class VCFWriter(Writer):
         "ICTL": "Intra-Chromosomal Trans-strand Link",
         "ITPL": "InTer-chromosomal Parallel Link",
         "ITTL": "InTer-chromosomal Trans-strand Link",
+        "DEL": "Intra-chromosomal deletion link",
     }
 
     def __init__(
@@ -124,10 +123,13 @@ class VCFWriter(Writer):
         rescue_sr: bool,
         reference: str,
         bam_header: dict[str, Any],
+        *,
+        del_link: bool = False,
     ) -> None:
         """Initialize VCFWriter object."""
         super().__init__(file_path)
         self.rescue_sr = rescue_sr
+        self.del_link = del_link
         self.reference = Path(reference)
         if not self.reference.exists():
             raise FastaNotFoundError
@@ -247,12 +249,19 @@ class VCFWriter(Writer):
         ]
         header_lines += self.get_contigs()
 
+        alts = [*VCFWriter.reserved_alt, "DEL"] if self.del_link else VCFWriter.reserved_alt
+        sv_types = ["TDUP", "INV", "TRA", "DEL"] if self.del_link else ["TDUP", "INV", "TRA"]
+        description = VCFWriter.description | {
+            "LINKTYPE": f"The type of link, {', '.join(alts)}.",
+            "SVTYPE": f"The matching SV type, {', '.join(sv_types)}.",
+        }
+
         for _id in VCFWriter.reserved_info:
             number: str | int = 0 if VCFWriter.reserved_info[_id] == "Flag" else 1
             if _id in {"TRANSCRIPT_ID", "SR_ID", "SEGMENT1", "SEGMENT2"}:
                 number = "."
             header_lines.append(
-                f'##INFO=<ID={_id},Number={number},Type={VCFWriter.reserved_info[_id]},Description="{VCFWriter.description[_id]}">',
+                f'##INFO=<ID={_id},Number={number},Type={VCFWriter.reserved_info[_id]},Description="{description[_id]}">',
             )
 
         for _id in VCFWriter.reserved_format:
@@ -260,9 +269,9 @@ class VCFWriter(Writer):
                 f'##FORMAT=<ID={_id},Number=1,Type={VCFWriter.reserved_format[_id]},Description="{VCFWriter.description[_id]}">',
             )
 
-        for _id in VCFWriter.reserved_alt:
+        for _id in alts:
             header_lines.append(
-                f'##ALT=<ID={_id},Description="{VCFWriter.description[_id]}">',
+                f'##ALT=<ID={_id},Description="{description[_id]}">',
             )
         header_lines.append(
             f"#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t{self.sample_name}",

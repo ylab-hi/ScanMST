@@ -107,3 +107,12 @@ def test_blacklist_is_forwarded_to_scan_helper():
     helper_param = inspect.signature(_scan_bam_helper).parameters["blacklist"]
     assert helper_param.kind is inspect.Parameter.KEYWORD_ONLY
     assert inspect.signature(scanbam_run).parameters["blacklist"].default is None
+
+
+def test_del_link_option():
+    assert DefaultOptions.del_link is False
+    assert parse_args().parse_args(REQUIRED).del_link is False
+    assert parse_args().parse_args([*REQUIRED, "--del-link"]).del_link is True
+    # scanbam_run forwards its locals to _scan_bam_helper by keyword-only parameter name
+    assert inspect.signature(_scan_bam_helper).parameters["del_link"].kind is inspect.Parameter.KEYWORD_ONLY
+    assert inspect.signature(scanbam_run).parameters["del_link"].default is False

@@ -509,6 +509,7 @@ def _scan_bam_helper(
     max_allowed_ins,
     read_insertion_len_threshold,
     blacklist,
+    del_link,
 ):
     """Scan BAM file and write output to file."""
     from loguru import logger
@@ -811,11 +812,13 @@ def _scan_bam_helper(
 
                         read_name_to_seq_dict[read_name] = read_sequence
 
-                        nlpath.squeeze()
+                        # with del_link, DEL hops stay in the path as segment links
+                        if not del_link:
+                            nlpath.squeeze()
                         nlpath.setup_breakpoints()
 
                         if (
-                            not nlpath.is_all_type_del()
+                            (del_link or not nlpath.is_all_type_del())
                             and not nlpath.is_forming_circle(genome_fasta, prune_threshold)
                             and nlpath.is_maximum_novel_insertion_length_valid(max_allowed_ins)
                             and nlpath.is_minimum_node_length_larger_than_threshold(boundary_size)
@@ -882,6 +885,7 @@ def scanbam_run(
     max_allowed_ins,
     read_insertion_len_threshold,
     blacklist=None,
+    del_link=False,
 ):
     """Main function to run scanbam."""
     bam_scanner = BamScanner(

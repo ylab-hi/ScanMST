@@ -58,6 +58,8 @@ class DefaultOptions:
     rt_switching_filter_len: int = 10
     # BED file of regions whose junctions are discarded (None: no blacklist)
     blacklist: str | None = None
+    # keep DEL hops as segment links instead of merging their two segments
+    del_link: bool = False
     ignore_circle: bool = False
     rescue_sr: bool = False
     refine: bool = False
@@ -394,6 +396,13 @@ def parse_args() -> argparse.ArgumentParser:
         type=float,
         default=DefaultOptions.substitutions_fraction,
         help="Maximum allowed fraction of substitutions in the reads (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--del-link",
+        action="store_true",
+        dest="del_link",
+        default=DefaultOptions.del_link,
+        help="Report deletion (DEL) junctions as segment links instead of merging their two segments (default: %(default)s)",
     )
     # SR Rescuer parameters
     parser.add_argument(

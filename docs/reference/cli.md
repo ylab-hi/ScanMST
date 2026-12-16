@@ -12,7 +12,7 @@ Complete reference for all ScanMLST command-line interface parameters.
 usage: scanmst [-h] [--version] --input INPUT --ref REF --gtf GTF --output OUTPUT [--output-seq {consensus,reference,both}] [--sr SUPPORT_READS]
                [--splice-bin SPLICE_BIN] [--mapq MAPQ] [--log-level {info,debug,trace,warning}] [--thread THREAD] [--aligner {blat,}]
                [--blat-identity IDENT_CUTOFF] [--min-blat-aligned-len MIN_BLAT_ALIGNED_LEN] [--blat-2bit BLAT_TWO_BIT] [--blat-nclosed] [--blat-nsleep] [--blat-port BLAT_PORT] [--species {human,mouse}]
-               [--circular-rna-filter {remove,keep,extract}] [--off-exon-filter] [--rt-switching-filter RT_SWITCHING_FILTER_LEN] [--blacklist BED] [--ncan] [--graph] [--refine]
+               [--circular-rna-filter {remove,keep,extract}] [--off-exon-filter] [--del-link] [--rt-switching-filter RT_SWITCHING_FILTER_LEN] [--blacklist BED] [--ncan] [--graph] [--refine]
                [--refine-threshold REFINE_THRESHOLD] [--prune-threshold PRUNE_THRESHOLD] [--max-allowed-nm MAX_ALLOWED_NM] [--max-allowed-ins MAX_ALLOWED_INS]
                [--min-required-ins MIN_REQUIRED_INS] [--min-soft-seg-len MIN_SOFT_SEG_LEN] [--long-indel-length LONG_INDEL_LENGTH]
                [--indel-fraction INDEL_FRACTION] [--substitution-fraction SUBSTITUTIONS_FRACTION] [--rescue-sr] [--soft-len SOFT_LEN] [--mismatch MISMATCH]
@@ -46,6 +46,7 @@ options:
   --circular-rna-filter {remove,keep,extract}
                                           The way of dealing with putative circular RNAs (default: remove)
   --off-exon-filter                       Turn on exon filter (default: True)
+  --del-link                              Report deletion (DEL) junctions as segment links instead of merging their two segments (default: False)
   --rt-switching-filter RT_SWITCHING_FILTER_LEN
                                           Set the length threshold for RT switching filter. (default length: 10)
   --blacklist BED                         BED file (optionally gzipped) of regions to exclude, e.g. hg38-blacklist.v2.bed; junctions with a breakpoint inside any region are discarded. (default: no blacklist)
@@ -170,6 +171,12 @@ The way of dealing with putative circular RNAs.
 **Default:** `True`
 
 Disable exon filter. When enabled by default, this filter removes segment links whose both ends fall within the same exon. Setting `--off-exon-filter` turns this filtering off.
+
+### `--del-link`
+
+**Default:** `False`
+
+Report deletion junctions (same chromosome, same strand, collinear order) as segment links of type `DEL`. By default the two segments on either side of such a junction are merged into one segment, and reads whose junctions are all deletions are discarded. With `--del-link` the segments stay separate, the junction is written to the VCF as `<DEL>` with `LINKTYPE=DEL`, and reads with only deletion junctions are reported as multi-segment transcripts.
 
 ### `--rt-switching-filter`
 

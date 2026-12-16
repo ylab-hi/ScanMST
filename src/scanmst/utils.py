@@ -330,4 +330,6 @@ def determine_mst_link_type(edge) -> str:
         link_type = "ICTL"
     elif var_type.is_tra():
         link_type = "ITTL" if mode1 == mode2 else "ITPL"
+    elif var_type.is_del():
+        link_type = "DEL"
     return link_type

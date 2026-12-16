@@ -124,7 +124,8 @@ def test_determine_mst_link_type() -> None:
     assert determine_mst_link_type(_edge(VariationType.INV, MappingMode.MS, MappingMode.MS)) == "ICTL"
     assert determine_mst_link_type(_edge(VariationType.TRA, MappingMode.MS, MappingMode.MS)) == "ITTL"
     assert determine_mst_link_type(_edge(VariationType.TRA, MappingMode.MS, MappingMode.SM)) == "ITPL"
-    assert determine_mst_link_type(_edge(VariationType.DEL, MappingMode.MS, MappingMode.SM)) == "NA"
+    assert determine_mst_link_type(_edge(VariationType.DEL, MappingMode.MS, MappingMode.SM)) == "DEL"
+    assert determine_mst_link_type(_edge(VariationType.IDUP, MappingMode.MS, MappingMode.SM)) == "NA"
 
 
 def test_external_tool_checking(monkeypatch: pytest.MonkeyPatch, fake_logger) -> None:

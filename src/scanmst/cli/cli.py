@@ -37,6 +37,8 @@ def get_writers(
     output_sequence_choice: str,
     read_name_to_seq_dict: dict,
     bam_header: Any,
+    *,
+    del_link: bool = False,
 ) -> Writers:
     """Get writers."""
     gtf_writer = GTFWriter(f"{output_prefix}.gtf", rescue_sr)
@@ -45,6 +47,7 @@ def get_writers(
         rescue_sr,
         ref_path,
         bam_header,
+        del_link=del_link,
     )
 
     if output_sequence_choice in {"reference", "consensus"}:
@@ -224,6 +227,7 @@ def cli(options: argparse.Namespace | DefaultOptions):
             max_allowed_ins=options.max_allowed_ins,
             read_insertion_len_threshold=options.min_required_ins,
             blacklist=blacklist,
+            del_link=options.del_link,
         )
 
         avg_cov = None if not options.bound else avg_cov
@@ -241,7 +245,13 @@ def cli(options: argparse.Namespace | DefaultOptions):
         clusters = cluster_finder.merge_cluster(use_precomputed=False, n_jobs=options.thread)
 
         writers = get_writers(
-            str(output_file_path), options.ref, options.rescue_sr, options.output_sequence_choice, intact_read_query_name_to_sequence, in_bam_header
+            str(output_file_path),
+            options.ref,
+            options.rescue_sr,
+            options.output_sequence_choice,
+            intact_read_query_name_to_sequence,
+            in_bam_header,
+            del_link=options.del_link,
         )
         parse_splice_graph_for_cluster = parse_nlgraph_for_cluster_seq
 

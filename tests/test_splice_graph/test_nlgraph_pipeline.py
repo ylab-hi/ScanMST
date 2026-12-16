@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -266,6 +267,39 @@ class TestBasicGraphAndNLPathAdvanced:
 
 class TestNLGraphAnnotateAndVis:
     """Test NLGraph construct/trace/refine/cycle handling, annotate.py, and graphvis.py."""
+
+    def test_graph_export_del_link_type(self, graph_ref: Fasta, fake_logger, tmp_path: Path) -> None:
+        # one read: chr1:100-200 -DEL-> chr1:1000-1100 -TRA-> chr2:300-400, DEL hop kept (not squeezed)
+        head = _mk_node("chr1", "+", [[100, 200]], NodeIdentity.HEAD)
+        mid = _mk_node("chr1", "+", [[1000, 1100]], NodeIdentity.MID)
+        tail = _mk_node("chr2", "+", [[300, 400]], NodeIdentity.TAIL)
+        path = NLPath.from_nodes_and_edges_data(
+            [head, mid, tail],
+            [
+                _mk_edge_data(VariationType.DEL, ("chr1", 200), ("chr1", 1000)),
+                _mk_edge_data(VariationType.TRA, ("chr1", 1100), ("chr2", 300)),
+            ],
+        )
+        path.setup_breakpoints()
+
+        nlgraph = NLGraph(
+            logger=fake_logger,
+            rescuer=_NoopRescuer(),
+            merge_threshold=10,
+            support_reads=1,
+            input_bam_path=Path("sample.bam"),
+            output_dir=tmp_path,
+            rescue_sr=False,
+        )
+        traced = list(nlgraph([path], "TSG0000000001", is_plot=True))
+        assert [len(p.nodes) for p in traced] == [3]
+
+        exported = json.loads((tmp_path / "graph_sample" / "sample_TSG0000000001_cy.json").read_text())
+        assert len(exported["elements"]["nodes"]) == 3
+        assert sorted(e["data"]["breakpoints"] for e in exported["elements"]["edges"]) == [
+            "chr1,chr1,200,1000,DEL",
+            "chr1,chr2,1100,300,ITPL",
+        ]
 
     def test_nlgraph_call_branching_refine_and_plot(self, graph_ref: Fasta, fake_logger, tmp_path: Path) -> None:
         # Two paths whose heads sit across a refine bin boundary (103 vs 105, refine_threshold=3)

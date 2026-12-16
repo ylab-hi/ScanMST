@@ -258,6 +258,47 @@ class TestVCFAndTSGWritersAndManager:
         assert data_rows[1][7].startswith("NONCANONICAL;LINKTYPE=ICRL;")
         assert "HOMSEQ=.;INSSEQ=TTAA;" in data_rows[1][7]
 
+    @pytest.mark.parametrize("del_link", [False, True])
+    def test_vcf_del_link(self, tmp_path: Path, writer_ref: Path, bam_header: dict[str, Any], del_link: bool) -> None:
+        n1 = _mk_node("chr1", "+", [[10, 40]], NodeIdentity.HEAD, "r1")
+        n2 = _mk_node("chr1", "+", [[60, 90]], NodeIdentity.TAIL, "r1")
+        ed = EdgeData(
+            VariationType.DEL,
+            BreakPoint("chr1", 40, depth=4),
+            BreakPoint("chr1", 60, depth=4),
+            sr=1,
+            read_ids=["r1"],
+            mode1=MappingMode.MS,
+            mode2=MappingMode.SM,
+            gene1="G1",
+            gene2="G1",
+            annotation_code=3,
+            splicing_code=1,
+            insertion_info=None,
+            original_sr=1,
+        )
+        path = NLPath.from_nodes_and_edges_data([n1, n2], [ed])
+
+        vcf_out = tmp_path / "del.vcf"
+        vw = VCFWriter(str(vcf_out), rescue_sr=False, reference=str(writer_ref), bam_header=bam_header, del_link=del_link)
+        vw.open()
+        vw.write_data(path, "1")
+        vw.close()
+
+        lines = vcf_out.read_text().splitlines()
+        # the DEL link type is declared in the header only when DEL links are enabled
+        assert ('##ALT=<ID=DEL,Description="Intra-chromosomal deletion link">' in lines) is del_link
+        linktype_desc = "ICRL, ICTL, ITPL, ITTL, DEL." if del_link else "ICRL, ICTL, ITPL, ITTL."
+        assert f'##INFO=<ID=LINKTYPE,Number=1,Type=String,Description="The type of link, {linktype_desc}">' in lines
+
+        (row,) = (line.split("\t") for line in lines if not line.startswith("#"))
+        assert row[:2] == ["chr1", "41"]
+        assert row[4] == "<DEL>"
+        assert "LINKTYPE=DEL;" in row[7]
+        assert "CHR2=chr1;SVEND=61;" in row[7]
+        assert "SVLEN=20;" in row[7]
+        assert "SVTYPE=DEL;" in row[7]
+
     def test_writers_context_manager_and_tsg_writer(
         self,
         tmp_path: Path,
