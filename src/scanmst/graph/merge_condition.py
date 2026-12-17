@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Hashable, Iterable
 from enum import Enum, auto
+from functools import lru_cache
 from typing import TYPE_CHECKING, TypeVar
 
 _HashableT = TypeVar("_HashableT", bound=Hashable)
@@ -66,10 +67,21 @@ def is_polya(node: Node, genome_fasta: pyfaidx.Fasta, ratio: float = 0.7, length
         msg = f"{node} has no start or end position"
         raise SystemExit(msg)
 
-    if node.strand.is_forward():
-        seq = genome_fasta[node.chrom][node.ref_end : node.ref_end + length].seq
-    else:
-        seq = genome_fasta[node.chrom][node.ref_start - length : node.ref_start].reverse.complement.seq
+    forward = node.strand.is_forward()
+    return _is_polya_at(genome_fasta, node.chrom, forward, node.ref_end if forward else node.ref_start, ratio, length)
+
+
+@lru_cache(maxsize=1 << 20)
+def _is_polya_at(
+    genome_fasta: pyfaidx.Fasta, chrom: str, forward: bool, pos: int, ratio: float, length: int
+) -> bool:
+    """Reference lookup behind :func:`is_polya`.
+
+    Clustering compares every pair of NLPaths, so the same tail position is asked for
+    once per partner; caching turns those repeated FASTA reads into dictionary hits.
+    """
+    window = genome_fasta[chrom]
+    seq = window[pos : pos + length].seq if forward else window[pos - length : pos].reverse.complement.seq
 
     counter: dict[str, int] = Counter(seq)
     return counter["A"] <= ratio * len(seq)
