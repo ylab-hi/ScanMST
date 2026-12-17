@@ -145,17 +145,18 @@ ScanMST uses four kinds of identifier throughout its output:
 
     ```text
     CANONICAL;LINKTYPE=ITPL;SR=5;OSR=5;CHR2=chr17;SVEND=75786455;DP1=5;DP2=5;SVLEN=0;
-    GENE1=ZDHHC7;GENE2=UNK;SVTYPE=TRA;SEGMENT1=TSN7236494217;SEGMENT2=TSN4224182903;
+    GENE1=ZDHHC7;GENE2=novelGene_UNK_AS;SVTYPE=TRA;SEGMENT1=TSN7236494217;SEGMENT2=TSN4224182903;
     STRAND1=-;STRAND2=-;MODE1=SM;MODE2=MS;HOMSEQ=CT;INSSEQ=.;
     TRANSCRIPT_ID=TSP1011239472;GENE_ID=TSG0000000001;SR_ID=...;SVMETHOD=ScanMST
     ```
 
-    So this link joins `TSN7236494217` to `TSN4224182903`, from chr16:84995922 to chr17:75786455, across a `ZDHHC7`–`UNK` gene pair, supported by 5 reads, at a canonical splice site with a 2 bp `CT` microhomology.
+    So this link joins `TSN7236494217` to `TSN4224182903`, from chr16:84995922 to chr17:75786455, from `ZDHHC7` into the strand opposite the `UNK` gene, supported by 5 reads, at a canonical splice site with a 2 bp `CT` microhomology.
 
     **Fields**:
 
     - **LINKTYPE** — one of the four link types above; **SVTYPE** is the matching structural variant class (`TDUP`, `INV` or `TRA`)
     - **SR** / **OSR** — supporting reads, after and before rescue processing
+    - **GENE1** / **GENE2** — the gene at each breakpoint, on the strand the read aligns to. When only a gene of the opposite strand overlaps, the read cannot come from it and is named `novelGene_<gene>_AS`, the convention SQANTI3 uses for antisense transcripts. `INTERGENIC` means no gene overlaps
     - **SEGMENT1** / **SEGMENT2** — source and target transcript segment
     - **CHR2** / **SVEND** — the other end of the link
     - **HOMSEQ** / **INSSEQ** — microhomology or microinsertion at the breakpoint

@@ -253,7 +253,7 @@ class TestBasicGraphAndNLPathAdvanced:
             ),
         )
         cvg = HTSeq.GenomicArrayOfSets("auto", stranded=False)
-        gene_iv = HTSeq.GenomicArrayOfSets("auto", stranded=False)
+        gene_iv = HTSeq.GenomicArrayOfSets("auto", stranded=True)
         nlpath_ni = NLPath.new([evt_ins], [r1, r2], 5, graph_ref, cvg, gene_iv, False, aligner=None)
         assert len(nlpath_ni) == 2
         assert nlpath_ni.is_maximum_novel_insertion_length_valid(threshold=5) is False

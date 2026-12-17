@@ -95,8 +95,8 @@ class VCFWriter(Writer):
         "CHR2": "Chromosome for end coordinate of the link",
         "SVEND": "End position of the link",  # change to SVEND in order to meet vcf standard
         "END": "End position of the variant described in this record",
-        "GENE1": "Overlapped coding gene for breakpoint1",
-        "GENE2": "Overlapped coding gene for breakpoint2",
+        "GENE1": "Gene at breakpoint1 on the strand of the read (novelGene_<gene>_AS: only a gene of the opposite strand overlaps; INTERGENIC: none)",
+        "GENE2": "Gene at breakpoint2 on the strand of the read (novelGene_<gene>_AS: only a gene of the opposite strand overlaps; INTERGENIC: none)",
         "SEGMENT1": "ID for source transcript segment",  # Given multiple transcripts, there may be multiple segments
         "SEGMENT2": "ID for target transcript segment",
         "TRANSCRIPT_ID": "Transcript ID",

@@ -55,12 +55,12 @@ def extract_splice_sites(in_file: str, bin_size: int) -> Any:
     :type in_file: str
     :type bin_size: int
     :return: annotated splice sites (HTSeq.GenomicArrayOfSets) and
-        annotated gene regions (HTSeq.GenomicArrayOfSets)
+        annotated gene regions, stored on the strand of the gene (stranded HTSeq.GenomicArrayOfSets)
     :rtype: tuple
     """
     gtf_file = HTSeq.GFF_Reader(in_file)
     cvg = HTSeq.GenomicArrayOfSets("auto", stranded=False)
-    gene_iv = HTSeq.GenomicArrayOfSets("auto", stranded=False)
+    gene_iv = HTSeq.GenomicArrayOfSets("auto", stranded=True)
     trx_to_exon = defaultdict(list)
 
     for feature in gtf_file:
@@ -75,14 +75,16 @@ def extract_splice_sites(in_file: str, bin_size: int) -> Any:
             trx_to_exon[trx_id].append(feature.iv)
 
         if feature.type == "gene":
-            gene_iv[
-                HTSeq.GenomicInterval(
-                    feature.iv.chrom,
-                    feature.iv.start - bin_size,
-                    feature.iv.end + bin_size,
-                    ".",
-                )
-            ] += str(gene_name)
+            # a gene without strand in the annotation is sense to reads of either strand
+            for strand in "+-" if feature.iv.strand == "." else feature.iv.strand:
+                gene_iv[
+                    HTSeq.GenomicInterval(
+                        feature.iv.chrom,
+                        feature.iv.start - bin_size,
+                        feature.iv.end + bin_size,
+                        strand,
+                    )
+                ] += str(gene_name)
 
     for trx_id in trx_to_exon:
         exon_list = trx_to_exon[trx_id]
@@ -265,43 +267,47 @@ def extract_splice_sites(in_file: str, bin_size: int) -> Any:
     return cvg, gene_iv
 
 
+def _genes_at(chrm: str, pos: int, strand: Strand, gene_iv: HTSeq.GenomicArrayOfSets) -> str:
+    """Name the genes at one breakpoint for a read segment aligned on ``strand``.
+
+    Follows SQANTI3: genes on the strand of the read are reported by name; when only genes of the
+    opposite strand overlap, the read cannot come from them and is reported as the novel antisense
+    gene ``novelGene_<gene>_AS``.
+    """
+    try:
+        sense = gene_iv[HTSeq.GenomicPosition(chrm, pos, str(strand))]
+        antisense = gene_iv[HTSeq.GenomicPosition(chrm, pos, str(strand.reversed()))]
+    except (IndexError, TypeError):
+        return "INTERGENIC"
+
+    if sense:
+        return "&".join(sorted(sense))
+    if antisense:
+        return "&".join(f"novelGene_{gene}_AS" for gene in sorted(antisense))
+    return "INTERGENIC"
+
+
 def gene_annotation(
     chrm1: str,
     pos1: int,
+    strand1: Strand,
     chrm2: str,
     pos2: int,
+    strand2: Strand,
     gene_iv: HTSeq.GenomicArrayOfSets,
 ) -> tuple[str, str]:
-    """Obtain gene annotations for breakpoints.
+    """Obtain strand-aware gene annotations for breakpoints.
 
     :param chrm1: chromosome for breakpoint1
-    :param chrm2: chromosome for breakpoint2
     :param pos1: position for breakpoint1
+    :param strand1: alignment strand of the read segment at breakpoint1
+    :param chrm2: chromosome for breakpoint2
     :param pos2: position for breakpoint2
-    :param gene_iv: gene annotations in HTSeq.GenomicArrayOfSets
+    :param strand2: alignment strand of the read segment at breakpoint2
+    :param gene_iv: gene annotations in a stranded HTSeq.GenomicArrayOfSets
     :return: overlapped genes for breakpoints
     """
-    gene1, gene2 = None, None
-    try:
-        gene1 = "&".join(sorted(gene_iv[HTSeq.GenomicPosition(chrm1, pos1)]))
-    except IndexError:
-        gene1 = ""
-    except TypeError:
-        pass
-
-    try:
-        gene2 = "&".join(sorted(gene_iv[HTSeq.GenomicPosition(chrm2, pos2)]))
-    except IndexError:
-        gene2 = ""
-    except TypeError:
-        pass
-
-    if not gene1:
-        gene1 = "INTERGENIC"
-    if not gene2:
-        gene2 = "INTERGENIC"
-
-    return gene1, gene2
+    return _genes_at(chrm1, pos1, strand1, gene_iv), _genes_at(chrm2, pos2, strand2, gene_iv)
 
 
 def splicing_confirmation_and_correction(
@@ -1256,14 +1262,14 @@ def same_chrom_same_strand_mode21_handler(
                 cvg,
                 motif_required=motif_required,
             )
-            genes = gene_annotation(lt_chrm, corrected_del_start, lt_chrm, corrected_del_end, gene_iv)
+            # the breakpoints are returned in genomic order whatever is_reverse is, so the genes are too
+            genes = gene_annotation(lt_chrm, corrected_del_start, read_rt.strand, lt_chrm, corrected_del_end, read_lt.strand, gene_iv)
             # 1 => 2
             if is_reverse:
                 if anno == 1:
                     anno = 2
                 elif anno == 2:
                     anno = 1
-                genes = genes[::-1]
 
             is_read_reversed = not is_reverse
 
@@ -1327,8 +1333,10 @@ def same_chrom_same_strand_mode21_handler(
             genes = gene_annotation(
                 chrm_start,
                 corrected_junc_start,
+                read_lt.strand,
                 chrm_end,
                 corrected_junc_end,
+                read_rt.strand,
                 gene_iv,
             )
             if is_reverse:
@@ -1429,8 +1437,10 @@ def same_chrom_same_strand_mode21_handler(
             genes = gene_annotation(
                 chrm_start,
                 corrected_junc_start,
+                read_lt.strand,
                 chrm_end,
                 corrected_junc_end,
+                read_rt.strand,
                 gene_iv,
             )
             if is_reverse:
@@ -1636,8 +1646,10 @@ def same_chrom_diff_strand_handler(
             genes = gene_annotation(
                 chrm_start,
                 corrected_junc_start,
+                read_lt.strand,
                 chrm_end,
                 corrected_junc_end,
+                read_rt.strand,
                 gene_iv,
             )
 
@@ -1743,7 +1755,7 @@ def same_chrom_diff_strand_handler(
         cvg,
         motif_required=motif_required,
     )
-    genes = gene_annotation(chrm_start, corrected_junc_start, chrm_end, corrected_junc_end, gene_iv)
+    genes = gene_annotation(chrm_start, corrected_junc_start, strands[0], chrm_end, corrected_junc_end, strands[1], gene_iv)
     if nls:
         return (
             "INV",
@@ -1832,7 +1844,7 @@ def diff_chrom_same_strand_mode21_handler(
         cvg,
         motif_required=motif_required,
     )
-    genes = gene_annotation(chrm_start, corrected_junc_start, chrm_end, corrected_junc_end, gene_iv)
+    genes = gene_annotation(chrm_start, corrected_junc_start, read_lt.strand, chrm_end, corrected_junc_end, read_rt.strand, gene_iv)
     if is_reverse:
         if anno == 1:
             anno = 2
@@ -2008,7 +2020,7 @@ def diff_chrom_diff_strand_handler(
         cvg,
         motif_required=motif_required,
     )
-    genes = gene_annotation(chrm_start, corrected_junc_start, chrm_end, corrected_junc_end, gene_iv)
+    genes = gene_annotation(chrm_start, corrected_junc_start, read_lt.strand, chrm_end, corrected_junc_end, read_rt.strand, gene_iv)
     if nls:
         return (
             "TRA",

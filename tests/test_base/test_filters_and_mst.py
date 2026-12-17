@@ -255,12 +255,14 @@ class TestSpliceCheckerMSTAndHelpers:
         assert obtain_read_segment_length_from_cigar_string("10S20M5I3D100N") == 35
 
         cvg, gene_iv = extract_splice_sites(str(gtf_path), 5)
-        assert gene_annotation("chrUn", 10, "chr1", 40200, gene_iv) == ("INTERGENIC", "SINGLE")
+        assert gene_annotation("chrUn", 10, Strand.Forward, "chr1", 40200, Strand.Forward, gene_iv) == ("INTERGENIC", "SINGLE")
+        # an overlapping sense gene wins over an antisense one: GENE1 is +, GENE2 is -
+        assert gene_annotation("chr1", 1500, Strand.Forward, "chr1", 20500, Strand.Forward, gene_iv) == ("GENE1", "novelGene_GENE2_AS")
         assert "XX" in cvg[HTSeq.GenomicPosition("chr1", 40000)]
 
     def test_mst_inference_del_idup_and_routing(self, synthetic_ref: Fasta, fake_logger) -> None:
         cvg = HTSeq.GenomicArrayOfSets("auto", stranded=False)
-        gene_iv = HTSeq.GenomicArrayOfSets("auto", stranded=False)
+        gene_iv = HTSeq.GenomicArrayOfSets("auto", stranded=True)
 
         # 1. Splice-site check rejection on same-chrom same-strand and diff-chrom
         bad_lt = Read.new("q", "chr1", 750, "+", "50M100N50M50S", 60, 0, "C" * 150, [30] * 150)
@@ -283,6 +285,15 @@ class TestSpliceCheckerMSTAndHelpers:
         )
         assert del_res is not None
         assert del_res[0] == "DEL"
+
+        # genes are reported in the order of the breakpoints, for either order of the two reads
+        del_gene_iv = HTSeq.GenomicArrayOfSets("auto", stranded=True)
+        del_gene_iv[HTSeq.GenomicInterval("chr1", 90, 160, "+")] += "UP"
+        del_gene_iv[HTSeq.GenomicInterval("chr1", 480, 560, "-")] += "DOWN"
+        for lt, rt, lt_mode, rt_mode in ((r_del_1, r_del_2, MappingMode.MS, MappingMode.SM), (r_del_2, r_del_1, MappingMode.SM, MappingMode.MS)):
+            res = infer_mst_from_connected_reads(lt, rt, lt_mode, rt_mode, 5, synthetic_ref, cvg, del_gene_iv, motif_required=False)
+            assert res[3][:2] == ("chr1:150", "chr1:500")
+            assert res[8] == ["UP", "novelGene_DOWN_AS"]
 
         # 3. Large TDUP branch (evt_size >= query_offset) with motif_required=False
         r_tdup_1 = Read.new("q", "chr1", 100, "+", "50S50M", 60, 0, "C" * 100, [30] * 100)

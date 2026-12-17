@@ -15,7 +15,7 @@ from scanmst.base.helper import (
     same_chrom_diff_strand_handler,
     same_chrom_same_strand_mode21_handler,
 )
-from scanmst.base import MappingMode
+from scanmst.base import MappingMode, Strand
 from scanmst.utils import cigar_validity
 
 path = os.path.dirname(__file__)
@@ -152,16 +152,23 @@ def prepare_fasta_and_gtf(fasta_setup, gtf_setup):
 
 
 @pytest.mark.parametrize(
-    ("chrm1", "pos1", "chrm2", "pos2", "expected_result"),
+    ("chrm1", "pos1", "strand1", "chrm2", "pos2", "strand2", "expected_result"),
     [
-        ("chr20", 391287, "chr20", 410025, ("TRIB3", "RBCK1")),
-        ("chr17", 172536, "chr17", 247286, ("DOC2B", "RPH3AL")),
+        # TRIB3 and RBCK1 are + strand genes, DOC2B and RPH3AL - strand genes
+        ("chr20", 391287, "+", "chr20", 410025, "+", ("TRIB3", "RBCK1")),
+        ("chr17", 172536, "-", "chr17", 247286, "-", ("DOC2B", "RPH3AL")),
+        # a read on the other strand cannot come from the gene: novel antisense gene, as SQANTI3 names it
+        ("chr20", 391287, "-", "chr20", 410025, "+", ("novelGene_TRIB3_AS", "RBCK1")),
+        ("chr17", 172536, "-", "chr17", 247286, "+", ("DOC2B", "novelGene_RPH3AL_AS")),
+        # U6 lies inside RP11-1228E12.2, both on the - strand
+        ("chr17", 90850, "-", "chr17", 90850, "+", ("RP11-1228E12.2&U6", "novelGene_RP11-1228E12.2_AS&novelGene_U6_AS")),
+        ("chr17", 50000, "+", "chrUn", 10, "+", ("INTERGENIC", "INTERGENIC")),
     ],
 )
-def test_gene_annotation(gtf_setup, chrm1, pos1, chrm2, pos2, expected_result):
+def test_gene_annotation(gtf_setup, chrm1, pos1, strand1, chrm2, pos2, strand2, expected_result):
     """Test gene_annotation func."""
     cvg, gene_iv = gtf_setup
-    assert gene_annotation(chrm1, pos1, chrm2, pos2, gene_iv) == expected_result
+    assert gene_annotation(chrm1, pos1, Strand.from_str(strand1), chrm2, pos2, Strand.from_str(strand2), gene_iv) == expected_result
 
 
 def test_same_chrom_same_strand_mode21_handler(
@@ -332,5 +339,5 @@ def test_same_chrom_diff_strand_handler(prepare_fasta_and_gtf, inv_reads, fake_l
         ),
         insertions=("-CC", "-GG"),
         strands=("-", "+"),
-        genes=["PRPF8", "RP11-961A15.1&WDR81"],
+        genes=["PRPF8", "WDR81"],
     )
