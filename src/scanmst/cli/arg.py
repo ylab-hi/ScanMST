@@ -60,6 +60,8 @@ class DefaultOptions:
     blacklist: str | None = None
     # keep DEL hops that are not annotated introns as segment links instead of merging their two segments
     del_link: bool = False
+    # also write the transcript segment graphs as a GTA file (<output>.gta)
+    gta: bool = False
     ignore_circle: bool = False
     rescue_sr: bool = False
     refine: bool = False
@@ -403,6 +405,13 @@ def parse_args() -> argparse.ArgumentParser:
         dest="del_link",
         default=DefaultOptions.del_link,
         help="Report deletion (DEL) junctions that are not annotated introns as segment links, not merged segments (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--gta",
+        action="store_true",
+        dest="gta",
+        default=DefaultOptions.gta,
+        help="Also write the transcript segment graphs in Graphic Transcript Assembly format to <output>.gta (default: %(default)s)",
     )
     # SR Rescuer parameters
     parser.add_argument(

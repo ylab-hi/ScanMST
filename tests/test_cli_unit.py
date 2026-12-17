@@ -114,6 +114,12 @@ class TestCliArgAndWritersSetup:
         w_both = get_writers(str(tmp_path / "b"), str(ref), True, "both", {}, hdr)
         assert len(w_both.writers_list) == 4
 
+        w_gta = get_writers(str(tmp_path / "g"), str(ref), False, "reference", {}, hdr, gta=True)
+        with w_gta.open():
+            pass
+        assert (tmp_path / "g.gta").read_text().startswith("H\tTSG\t1.0")
+        assert not (tmp_path / "s.gta").exists()
+
 
 class TestBamScannerAndMainHelpers:
     """Test BamScanner validation checks, main.py helpers, and cli error exits."""

@@ -12,7 +12,7 @@ Complete reference for all ScanMLST command-line interface parameters.
 usage: scanmst [-h] [--version] --input INPUT --ref REF --gtf GTF --output OUTPUT [--output-seq {consensus,reference,both}] [--sr SUPPORT_READS]
                [--splice-bin SPLICE_BIN] [--mapq MAPQ] [--log-level {info,debug,trace,warning}] [--thread THREAD] [--aligner {blat,}]
                [--blat-identity IDENT_CUTOFF] [--min-blat-aligned-len MIN_BLAT_ALIGNED_LEN] [--blat-2bit BLAT_TWO_BIT] [--blat-nclosed] [--blat-nsleep] [--blat-port BLAT_PORT] [--species {human,mouse}]
-               [--circular-rna-filter {remove,keep,extract}] [--off-exon-filter] [--del-link] [--rt-switching-filter RT_SWITCHING_FILTER_LEN] [--blacklist BED] [--ncan] [--graph] [--refine]
+               [--circular-rna-filter {remove,keep,extract}] [--off-exon-filter] [--del-link] [--gta] [--rt-switching-filter RT_SWITCHING_FILTER_LEN] [--blacklist BED] [--ncan] [--graph] [--refine]
                [--refine-threshold REFINE_THRESHOLD] [--prune-threshold PRUNE_THRESHOLD] [--max-allowed-nm MAX_ALLOWED_NM] [--max-allowed-ins MAX_ALLOWED_INS]
                [--min-required-ins MIN_REQUIRED_INS] [--min-soft-seg-len MIN_SOFT_SEG_LEN] [--long-indel-length LONG_INDEL_LENGTH]
                [--indel-fraction INDEL_FRACTION] [--substitution-fraction SUBSTITUTIONS_FRACTION] [--rescue-sr] [--soft-len SOFT_LEN] [--mismatch MISMATCH]
@@ -47,6 +47,7 @@ options:
                                           The way of dealing with putative circular RNAs (default: remove)
   --off-exon-filter                       Turn on exon filter (default: True)
   --del-link                              Report deletion (DEL) junctions that are not annotated introns as segment links, not merged segments (default: False)
+  --gta                                   Also write the transcript segment graphs in Graphic Transcript Assembly format to <output>.gta (default: False)
   --rt-switching-filter RT_SWITCHING_FILTER_LEN
                                           Set the length threshold for RT switching filter. (default length: 10)
   --blacklist BED                         BED file (optionally gzipped) of regions to exclude, e.g. hg38-blacklist.v2.bed; junctions with a breakpoint inside any region are discarded. (default: no blacklist)
@@ -179,6 +180,12 @@ Disable exon filter. When enabled by default, this filter removes segment links 
 Report deletion junctions (same chromosome, same strand, collinear order) as segment links of type `DEL`. By default the two segments on either side of such a junction are merged into one segment, and reads whose junctions are all deletions are discarded. With `--del-link` the segments stay separate, the junction is written to the VCF as `<DEL>` with `LINKTYPE=DEL`, and reads with only deletion junctions are reported as multi-segment transcripts.
 
 Deletion junctions whose two breakpoints match the ends of one intron annotated in the GTF (within 10 bp at each end) are ordinary splicing of a long intron. They are still merged and never reported as links.
+
+### `--gta`
+
+**Default:** `False`
+
+Also write every transcript segment graph to `<output>.gta` in Graphic Transcript Assembly format: one `G` block per graph with its segments (`N`), segment links (`E`, carrying the link type), paths (`P`) and attributes (`A`).
 
 ### `--rt-switching-filter`
 
