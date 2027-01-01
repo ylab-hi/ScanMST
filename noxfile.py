@@ -113,6 +113,11 @@ def safety(session: Session) -> None:
         "pip-audit",
         "--no-deps",
         "--disable-pip",
+        # pillow ImageMath INT32_MIN / -1 crash (CVE-2026-137940). No fixed
+        # release exists as of 2027-01-01, and scanmst never uses ImageMath
+        # (pillow is only here via matplotlib). Drop this once pillow ships a fix.
+        "--ignore-vuln",
+        "GHSA-rr9w-vmjp-9cg9",
         "--requirement",
         str(requirements),
     )
