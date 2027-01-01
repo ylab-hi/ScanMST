@@ -49,7 +49,7 @@ jobs:
           echo "HTSLIB_ROOT=/usr" >> "$GITHUB_ENV"
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           # Changing the key drops wheels built before SSE4 was set: uv keys a built
